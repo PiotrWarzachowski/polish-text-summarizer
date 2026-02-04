@@ -1,0 +1,12 @@
+venv/
+.claude/
+test_model/
+test_model2/
+test-model-polish/
+model-full/
+polish-summarizer-mt5/
+polish-summarizer/
+*.log
+__pycache__/
+*.pyc
+.DS_Store

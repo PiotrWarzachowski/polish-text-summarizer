@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Polish Text Summarizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #e9ecef;
+            color: #1a1a2e;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 600;
+            color: #1a1a2e;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #4b5563;
+            font-size: 16px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid #d1d5db;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #1a1a2e;
+            margin-bottom: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 160px;
+            padding: 12px;
+            border: 2px solid #9ca3af;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 14px;
+            color: #1a1a2e;
+            resize: vertical;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #1a1a2e;
+            box-shadow: 0 0 0 3px rgba(26, 26, 46, 0.1);
+        }
+
+        textarea::placeholder {
+            color: #6b7280;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 20px;
+            background: #1a1a2e;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s ease;
+            margin-top: 16px;
+        }
+
+        .btn:hover {
+            background: #2d2d44;
+        }
+
+        .btn:disabled {
+            background: #6b7280;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #fff;
+            color: #1a1a2e;
+            border: 2px solid #1a1a2e;
+            margin-left: 8px;
+            font-family: inherit;
+        }
+
+        .btn-secondary:hover {
+            background: #f3f4f6;
+        }
+
+        .output-section {
+            display: none;
+        }
+
+        .output-section.visible {
+            display: block;
+        }
+
+        .output-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .stats {
+            font-size: 13px;
+            color: #4b5563;
+        }
+
+        .output-text {
+            background: #f9fafb;
+            border: 2px solid #9ca3af;
+            border-radius: 4px;
+            padding: 16px;
+            min-height: 80px;
+            font-size: 14px;
+            white-space: pre-wrap;
+            color: #1a1a2e;
+        }
+
+        .output-text.streaming {
+            border-color: #1a1a2e;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 2px;
+            height: 16px;
+            background: #1a1a2e;
+            animation: blink 1s step-end infinite;
+            vertical-align: text-bottom;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        footer {
+            text-align: center;
+            padding: 40px 20px;
+            color: #4b5563;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Polish Text Summarizer</h1>
+            <p class="subtitle">Paste your Polish article and get a concise summary</p>
+        </header>
+
+        <div class="card">
+            <label for="input">Article text</label>
+            <textarea
+                id="input"
+                placeholder="Wklej tutaj tekst artykulu po polsku..."
+            ></textarea>
+
+            <div>
+                <button class="btn" id="summarize-btn" onclick="summarize()">
+                    Summarize
+                </button>
+                <button class="btn btn-secondary" onclick="clearAll()">
+                    Clear
+                </button>
+            </div>
+        </div>
+
+        <div class="card output-section" id="output-section">
+            <div class="output-label">
+                <label>Summary</label>
+                <span class="stats" id="stats"></span>
+            </div>
+            <div class="output-text" id="output"></div>
+        </div>
+    </div>
+
+    <footer>
+        FLAN-T5 fine-tuned on Polish summarization corpus
+    </footer>
+
+    <script>
+        async function summarize() {
+            const input = document.getElementById('input').value.trim();
+            if (!input) return;
+
+            const btn = document.getElementById('summarize-btn');
+            const outputSection = document.getElementById('output-section');
+            const output = document.getElementById('output');
+            const stats = document.getElementById('stats');
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span>Summarizing...';
+            outputSection.classList.add('visible');
+            output.classList.add('streaming');
+            output.innerHTML = '<span class="cursor"></span>';
+            stats.textContent = '';
+
+            try {
+                const response = await fetch('/api/summarize/stream', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: input })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let summary = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = line.slice(6);
+                            if (data === '[DONE]') {
+                                output.classList.remove('streaming');
+                                output.textContent = summary;
+                            } else {
+                                summary += data;
+                                output.innerHTML = summary + '<span class="cursor"></span>';
+                            }
+                        }
+                    }
+                }
+
+                output.textContent = summary;
+                output.classList.remove('streaming');
+
+                const ratio = ((summary.length / input.length) * 100).toFixed(1);
+                stats.textContent = `${summary.length} / ${input.length} chars (${ratio}%)`;
+            } catch (error) {
+                output.textContent = 'Error: ' + error.message;
+                output.classList.remove('streaming');
+            }
+
+            btn.disabled = false;
+            btn.textContent = 'Summarize';
+        }
+
+        function clearAll() {
+            document.getElementById('input').value = '';
+            document.getElementById('output-section').classList.remove('visible');
+        }
+
+        document.getElementById('input').addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') {
+                summarize();
+            }
+        });
+    </script>
+</body>
+</html>
