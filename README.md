@@ -58,9 +58,7 @@ python app.py
 Paste your Polish article, press Summarize button and enjoy your results.
 
 ### Example
-
-
-Screenshot
+<img width="1161" height="1013" alt="image" src="https://github.com/user-attachments/assets/74b6ad12-441f-4c88-bfcb-dfa7635169c1" />
 
 ## Customization
 
