@@ -54,7 +54,7 @@ python train.py --output_dir ./polish-summarizer-mt5
 ```bash
 python app.py
 ```
-
+go to http://localhost:8000
 Paste your Polish article, press Summarize button and enjoy your results.
 
 ### Example
